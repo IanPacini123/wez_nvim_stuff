@@ -2,13 +2,9 @@
 from __future__ import annotations
 
 import os
-import shutil
-import time
 from pathlib import Path
 
-import common
-
-INSTALL_CHAFA = {"windows": "scoop install chafa", "macos": "brew install chafa", "linux": "sudo apt install chafa"}
+from spec import SPEC, TOOLS, args, sync_core
 
 
 def loaded_config(home, env):
@@ -85,62 +81,13 @@ def check_loaded(config_dir, os_name, home, env, persistent):
 
 
 def main():
-    args = common.parser(__doc__)
-    os_name = common.detect_os()
-    target = args.config_dir
-
-    names = common.repo_files(args.repo, args.host)
-    if "wezterm.lua" not in names:
-        raise SystemExit("Nada para aplicar em %s. Confira --repo." % (args.repo / "config"))
-    if common.LOCAL not in names:
-        known = common.hosts(args.repo)
-        print("sem hosts/%s/local.lua no repo: segue so com a config global." % args.host)
-        if known:
-            print("  PCs no repo: %s. Use --host para escolher outro." % ", ".join(known))
-
-    confirm = common.Confirm(args.yes)
-    backup = target / "backups" / ("apply-" + time.strftime("%Y%m%d-%H%M%S"))
-    counts = {"novo": 0, "sobrescrito": 0, "pulado": 0}
-
-    for name in names:
-        path = target / name
-        data = common.normalize(common.repo_path(args.repo, args.host, name).read_bytes())
-        current = path.read_bytes() if path.is_file() else None
-        if current is not None and common.normalize(current) == data:
-            continue
-        if current is None:
-            print("novo %s" % name)
-            counts["novo"] += 1
-        elif args.dry_run:
-            print("sobrescreveria %s" % name)
-            counts["sobrescrito"] += 1
-        elif confirm("Sobrescrever %s?" % path,
-                     lambda: common.show_diff(name, common.normalize(current), data)):
-            saved = backup / name
-            saved.parent.mkdir(parents=True, exist_ok=True)
-            saved.write_bytes(current)
-            counts["sobrescrito"] += 1
-        else:
-            counts["pulado"] += 1
-            continue
-        if not args.dry_run:
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_bytes(data)
-
-    extras = sorted(set(common.pc_files(target)) - set(names))
-    if extras:
-        print("So existem neste PC (mantidos):\n  " + "\n  ".join(extras))
-    print("%(novo)d novo(s), %(sobrescrito)d sobrescrito(s), %(pulado)d pulado(s)" % counts
-          + (" (dry-run)" if args.dry_run else ""))
-    if backup.exists():
-        print("Backup do que foi sobrescrito: %s" % backup)
-
-    for note in check_loaded(target, os_name, Path.home(), os.environ,
-                             persistent_config_file(os.environ, os_name)):
+    a = args(__doc__)
+    os_name = sync_core.detect_os()
+    sync_core.run_apply(SPEC, a)
+    notes = check_loaded(a.config_dir, os_name, Path.home(), os.environ,
+                         persistent_config_file(os.environ, os_name))
+    for note in notes + sync_core.missing_tools(TOOLS, os_name):
         print(note)
-    if not shutil.which("chafa"):
-        print("aviso: chafa nao esta no PATH; o gif do modo arte (Ctrl+Shift+A, d) nao vai funcionar.\n"
-              "  Instale com: %s" % INSTALL_CHAFA[os_name])
 
 
 if __name__ == "__main__":

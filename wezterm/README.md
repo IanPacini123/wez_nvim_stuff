@@ -27,7 +27,7 @@ No repo:
         <nome-do-pc>/local.lua    só daquele PC: projetos, caminhos, atalhos próprios
       apply.py                    repo -> PC
       export.py                   PC -> repo
-      common.py                   regras usadas pelos dois scripts
+      spec.py                     o que sincroniza e o que conferir (a cópia fica em ../sync_core.py)
       tests/
 
 No PC, tudo fica numa pasta só (padrão `~/.config/wezterm/`):
@@ -200,7 +200,7 @@ Os dois scripts aceitam os mesmos argumentos:
 | `--dry-run` | desligado | só mostra o que faria |
 | `--yes` | desligado | não pergunta, confirma tudo |
 
-O que é sincronizado: `wezterm.lua`, `local.lua`, `assets/` e `scripts/` (a lista está em `common.py`). Outros arquivos da pasta do PC, `backups/` e lixo como `Thumbs.db` ficam de fora.
+O que é sincronizado: `wezterm.lua`, `local.lua`, `assets/` e `scripts/` (a lista está em `spec.py`). Outros arquivos da pasta do PC, `backups/` e lixo como `Thumbs.db` ficam de fora.
 
 `apply.py`:
 
