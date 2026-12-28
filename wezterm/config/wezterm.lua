@@ -5,6 +5,16 @@ local config = wezterm.config_builder()
 
 local is_windows = wezterm.target_triple:find('windows') ~= nil
 
+-- Socket do mux server (dominio 'main', no fim do arquivo). Explicito para que a fila de
+-- notificacoes fale sempre com este mux, mesmo se a GUI herdou WEZTERM_UNIX_SOCKET de outro.
+local mux_socket = wezterm.home_dir .. '/.local/share/wezterm/sock'
+
+-- FILA DE NOTIFICACOES DE PANE (modulo em <pasta da config>/scripts/toast.lua)
+-- A fila fica em <pasta da config>/toast-fila.json: e estado deste PC, nao vai para o repo.
+package.path = wezterm.config_dir .. '/scripts/?.lua;' .. package.path
+local toast = require 'toast'
+toast.configurar(wezterm.config_dir .. '/toast-fila.json', mux_socket)
+
 -- Arquivos que acompanham a config (imagens, gifs) ficam em <pasta da config>/assets
 local function asset(nome)
     return wezterm.config_dir .. '/assets/' .. nome
@@ -157,6 +167,12 @@ end
 
 -- Atalhos de Teclado (Keybindings)
 config.keys = {
+    -- Fila de notificacoes de pane
+    { key = 'n', mods = 'ALT', action = wezterm.action_callback(function(w) toast.proxima(w) end) },
+    { key = 'b', mods = 'ALT', action = wezterm.action_callback(function(w) toast.anterior(w) end) },
+    { key = 'd', mods = 'ALT', action = wezterm.action_callback(function(w) toast.dispensar(w) end) },
+    { key = 'g', mods = 'ALT', action = wezterm.action_callback(function(w, p) toast.ir_para_pane(w, p) end) },
+
     -- Splits e panes
     -- Cima / Baixo
     { key = 'UpArrow', mods = 'CTRL|SHIFT', action = wezterm.action.SplitPane { direction = 'Up' } },
@@ -239,8 +255,20 @@ config.keys = {
     },
 }
 
+-- Um programa no pane pede atencao emitindo a user var pane_alerta com o ID do pane
+-- no servidor (WEZTERM_PANE). Comandos prontos no topo de scripts/toast.lua.
+wezterm.on('user-var-changed', function(window, pane, name, value)
+    if name == 'pane_alerta' then
+        toast.enfileirar_pane(window, pane, 'Aguardando resposta', 'aviso', value)
+    end
+end)
+
+-- Rodape atualiza a cada 250 ms (padrao 1 s), para a fila aparecer sem atraso
+config.status_update_interval = 250
+
 -- CRIACAO DE UM FOOTER COM RELOGIO E INDICADOR DE MODO
 wezterm.on('update-status', function(window, pane)
+    toast.sincronizar()
     local workspace = window:active_workspace()
     local date = wezterm.strftime('%d/%m')
     local time = wezterm.strftime('%H:%M')
@@ -274,7 +302,7 @@ wezterm.on('update-status', function(window, pane)
         end
 
         -- Renderiza com o Modo Ativo em destaque (Amarelo Tokyo Night)
-        window:set_right_status(wezterm.format({
+        window:set_right_status((toast.formatar() or '') .. wezterm.format({
             { Background = { Color = '#1a1b26' } },
             { Foreground = { Color = '#f7768e' } },
             { Text = aviso },
@@ -285,7 +313,7 @@ wezterm.on('update-status', function(window, pane)
         }))
     else
         -- Renderiza o padrão - workspace - relogio
-        window:set_right_status(wezterm.format({
+        window:set_right_status((toast.formatar() or '') .. wezterm.format({
             { Background = { Color = '#1a1b26' } },
             { Foreground = { Color = '#f7768e' } },
             { Text = aviso },
@@ -397,7 +425,8 @@ config.key_tables = {
 -- MUX CONFIGS:
 -- Shells vivem num mux server; a GUI e so um cliente. Se a GUI travar,
 -- mate e abra de novo: abas, panes, workspaces e processos sobrevivem.
-config.unix_domains = { { name = 'main' } }
+-- socket_path explicito (mux_socket, no topo): no Windows e o caminho padrao de sempre.
+config.unix_domains = { { name = 'main', socket_path = mux_socket } }
 config.default_gui_startup_args = { 'connect', 'main' }
 
 -- CONFIG LOCAL DESTE PC
