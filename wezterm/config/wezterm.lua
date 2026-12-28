@@ -266,6 +266,19 @@ end)
 -- Rodape atualiza a cada 250 ms (padrao 1 s), para a fila aparecer sem atraso
 config.status_update_interval = 250
 
+-- Icones do footer (Nerd Font, ja embutida no WezTerm). Ficam como escapes \u{...}
+-- para nenhum editor ou ferramenta trocar o glifo por espaco sem ninguem ver.
+local ICONE = {
+    workspace  = '\u{F489}',  -- terminal
+    relogio    = '\u{F0150}', -- relogio
+    calendario = '\u{F073}',  -- calendario
+    aviso      = '\u{26A0}',  -- triangulo de aviso
+    projetos   = '\u{F06A9}', -- robo
+    extender   = '\u{F0A68}', -- setas de redimensionar
+    arte       = '\u{F03EB}', -- lapis
+    teclado    = '\u{F030C}', -- teclado
+}
+
 -- CRIACAO DE UM FOOTER COM RELOGIO E INDICADOR DE MODO
 wezterm.on('update-status', function(window, pane)
     toast.sincronizar()
@@ -277,7 +290,7 @@ wezterm.on('update-status', function(window, pane)
     local aviso = ''
     local ok, corrompido = pcall(layout_corrompido, window, window:active_tab())
     if ok and corrompido then
-        aviso = ' ⚠ LAYOUT (Ctrl+Alt+R) |'
+        aviso = ' ' .. ICONE.aviso .. ' LAYOUT (Ctrl+Alt+R) |'
     end
 
     -- Captura a Key Table (Modo) ativa no momento
@@ -288,17 +301,17 @@ wezterm.on('update-status', function(window, pane)
     if modo_ativo then
         -- Traduz o nome técnico para um texto amigável
         if modo_ativo == 'modo_projetos' then
-            texto_modo = ' 󰚩 MODO PROJETOS |'
+            texto_modo = ' ' .. ICONE.projetos .. ' MODO PROJETOS |'
         elseif modo_ativo == 'modo_extender' then
-            texto_modo = ' 󰩨 MODO EXTENDER |'
+            texto_modo = ' ' .. ICONE.extender .. ' MODO EXTENDER |'
             local ok_tam, tamanhos = pcall(tamanhos_pane_tab, window:active_tab())
             if ok_tam then
                 texto_modo = texto_modo .. ' ' .. tamanhos .. ' |'
             end
         elseif modo_ativo == 'modo_arte' then
-            texto_modo = ' 󰏫 MODO ARTE |'
+            texto_modo = ' ' .. ICONE.arte .. ' MODO ARTE |'
         else
-            texto_modo = ' 󰌌  MODO ' .. string.upper(modo_ativo) .. ' |'
+            texto_modo = ' ' .. ICONE.teclado .. '  MODO ' .. string.upper(modo_ativo) .. ' |'
         end
 
         -- Renderiza com o Modo Ativo em destaque (Amarelo Tokyo Night)
@@ -309,7 +322,7 @@ wezterm.on('update-status', function(window, pane)
             { Foreground = { Color = '#e0af68' } }, -- Amarelo para chamar atenção
             { Text = texto_modo },
             { Foreground = { Color = '#7aa2f7' } }, -- Volta para o Azul normal
-            { Text = '  ' .. workspace .. ' | 󰅐 ' .. time .. ' |  ' .. date .. ' |' },
+            { Text = ' ' .. ICONE.workspace .. ' ' .. workspace .. ' | ' .. ICONE.relogio .. ' ' .. time .. ' | ' .. ICONE.calendario .. ' ' .. date .. ' |' },
         }))
     else
         -- Renderiza o padrão - workspace - relogio
@@ -318,7 +331,7 @@ wezterm.on('update-status', function(window, pane)
             { Foreground = { Color = '#f7768e' } },
             { Text = aviso },
             { Foreground = { Color = '#7aa2f7' } },
-            { Text = '  ' .. workspace .. ' | 󰅐 ' .. time .. ' |  ' .. date .. ' |' },
+            { Text = ' ' .. ICONE.workspace .. ' ' .. workspace .. ' | ' .. ICONE.relogio .. ' ' .. time .. ' | ' .. ICONE.calendario .. ' ' .. date .. ' |' },
         }))
     end
 
