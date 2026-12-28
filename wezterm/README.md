@@ -23,6 +23,7 @@ No repo:
         assets/                   wallpaper e gif do modo arte
         scripts/
           wezterm-rescue.ps1      resgata layout quebrado pelo CLI (Windows)
+          toast.lua               fila de notificações de pane no rodapé
       hosts/
         <nome-do-pc>/local.lua    só daquele PC: projetos, caminhos, atalhos próprios
       apply.py                    repo -> PC
@@ -38,6 +39,7 @@ No PC, tudo fica numa pasta só (padrão `~/.config/wezterm/`):
       assets/
       scripts/
       backups/         criado pelo apply quando sobrescreve algo; não vai para o repo
+      toast-fila.json  fila de notificações deste PC; não vai para o repo
 
 O `wezterm.lua` lê imagens e gifs de `<pasta da config>/assets` e, no fim, carrega o `local.lua` da mesma pasta se ele existir. Por isso nenhum caminho deste repo nem de usuário aparece no arquivo global.
 
@@ -179,9 +181,35 @@ Atalhos de projeto no PC `pc1`: `g` abre o GIPS e `d` abre o SCRAPING_DATASUS.
 
 Mostra o modo ativo, o workspace, a hora e a data. Se a tab estiver com layout quebrado, mostra `⚠ LAYOUT (Ctrl+Alt+R)` em vermelho.
 
+### Notificações de pane
+
+Um programa num pane pode pedir atenção. O pedido entra numa fila, e o rodapé mostra um item por vez, começando pelo mais antigo:
+
+    󰂚 1/3  Aguardando resposta em <workspace> / <título> (pane 4)
+
+| Atalho | Ação |
+|---|---|
+| `Alt+G` | vai para o pane da notificação exibida, mesmo em outra tab ou workspace |
+| `Alt+N` / `Alt+B` | próxima / notificação anterior |
+| `Alt+D` | dispensa a notificação exibida |
+
+- Ir até o pane não tira a notificação da fila. Só o `Alt+D` tira.
+- Fechar o pane tira as notificações dele da fila.
+- A fila fica em `~/.config/wezterm/toast-fila.json`. Ela continua lá depois de fechar e abrir a GUI. O arquivo é deste PC: o apply e o export não mexem nele.
+
+Para pedir atenção, o programa emite a user var `pane_alerta` com o valor de `WEZTERM_PANE` em base64:
+
+    # PowerShell
+    $e=[char]27; $b=[Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($env:WEZTERM_PANE)); Write-Host -NoNewline "$e]1337;SetUserVar=pane_alerta=$b$([char]7)"
+
+    # sh / bash / zsh
+    printf '\033]1337;SetUserVar=pane_alerta=%s\007' "$(printf %s "$WEZTERM_PANE" | base64)"
+
+A fila consulta o mux pelo `wezterm cli`. No Windows isso foi testado. No macOS e no Linux, ainda não.
+
 ### Mux
 
-A GUI conecta num mux server local (`unix_domains`, domínio `main`). Se a janela travar, feche e abra de novo: abas, panes, workspaces e processos continuam lá.
+A GUI conecta num mux server local (`unix_domains`, domínio `main`, socket em `~/.local/share/wezterm/sock`). Se a janela travar, feche e abra de novo: abas, panes, workspaces e processos continuam lá.
 
 Se nem a GUI abre, use o resgate pelo CLI (Windows, PowerShell):
 

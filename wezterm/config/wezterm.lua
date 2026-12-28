@@ -5,6 +5,16 @@ local config = wezterm.config_builder()
 
 local is_windows = wezterm.target_triple:find('windows') ~= nil
 
+-- Socket do mux server (dominio 'main', no fim do arquivo). Explicito para que a fila de
+-- notificacoes fale sempre com este mux, mesmo se a GUI herdou WEZTERM_UNIX_SOCKET de outro.
+local mux_socket = wezterm.home_dir .. '/.local/share/wezterm/sock'
+
+-- FILA DE NOTIFICACOES DE PANE (modulo em <pasta da config>/scripts/toast.lua)
+-- A fila fica em <pasta da config>/toast-fila.json: e estado deste PC, nao vai para o repo.
+package.path = wezterm.config_dir .. '/scripts/?.lua;' .. package.path
+local toast = require 'toast'
+toast.configurar(wezterm.config_dir .. '/toast-fila.json', mux_socket)
+
 -- Arquivos que acompanham a config (imagens, gifs) ficam em <pasta da config>/assets
 local function asset(nome)
     return wezterm.config_dir .. '/assets/' .. nome
@@ -157,6 +167,12 @@ end
 
 -- Atalhos de Teclado (Keybindings)
 config.keys = {
+    -- Fila de notificacoes de pane
+    { key = 'n', mods = 'ALT', action = wezterm.action_callback(function(w) toast.proxima(w) end) },
+    { key = 'b', mods = 'ALT', action = wezterm.action_callback(function(w) toast.anterior(w) end) },
+    { key = 'd', mods = 'ALT', action = wezterm.action_callback(function(w) toast.dispensar(w) end) },
+    { key = 'g', mods = 'ALT', action = wezterm.action_callback(function(w, p) toast.ir_para_pane(w, p) end) },
+
     -- Splits e panes
     -- Cima / Baixo
     { key = 'UpArrow', mods = 'CTRL|SHIFT', action = wezterm.action.SplitPane { direction = 'Up' } },
@@ -239,8 +255,33 @@ config.keys = {
     },
 }
 
+-- Um programa no pane pede atencao emitindo a user var pane_alerta com o ID do pane
+-- no servidor (WEZTERM_PANE). Comandos prontos no topo de scripts/toast.lua.
+wezterm.on('user-var-changed', function(window, pane, name, value)
+    if name == 'pane_alerta' then
+        toast.enfileirar_pane(window, pane, 'Aguardando resposta', 'aviso', value)
+    end
+end)
+
+-- Rodape atualiza a cada 250 ms (padrao 1 s), para a fila aparecer sem atraso
+config.status_update_interval = 250
+
+-- Icones do footer (Nerd Font, ja embutida no WezTerm). Ficam como escapes \u{...}
+-- para nenhum editor ou ferramenta trocar o glifo por espaco sem ninguem ver.
+local ICONE = {
+    workspace  = '\u{F489}',  -- terminal
+    relogio    = '\u{F0150}', -- relogio
+    calendario = '\u{F073}',  -- calendario
+    aviso      = '\u{26A0}',  -- triangulo de aviso
+    projetos   = '\u{F06A9}', -- robo
+    extender   = '\u{F0A68}', -- setas de redimensionar
+    arte       = '\u{F03EB}', -- lapis
+    teclado    = '\u{F030C}', -- teclado
+}
+
 -- CRIACAO DE UM FOOTER COM RELOGIO E INDICADOR DE MODO
 wezterm.on('update-status', function(window, pane)
+    toast.sincronizar()
     local workspace = window:active_workspace()
     local date = wezterm.strftime('%d/%m')
     local time = wezterm.strftime('%H:%M')
@@ -249,7 +290,7 @@ wezterm.on('update-status', function(window, pane)
     local aviso = ''
     local ok, corrompido = pcall(layout_corrompido, window, window:active_tab())
     if ok and corrompido then
-        aviso = ' ⚠ LAYOUT (Ctrl+Alt+R) |'
+        aviso = ' ' .. ICONE.aviso .. ' LAYOUT (Ctrl+Alt+R) |'
     end
 
     -- Captura a Key Table (Modo) ativa no momento
@@ -260,37 +301,37 @@ wezterm.on('update-status', function(window, pane)
     if modo_ativo then
         -- Traduz o nome técnico para um texto amigável
         if modo_ativo == 'modo_projetos' then
-            texto_modo = ' 󰚩 MODO PROJETOS |'
+            texto_modo = ' ' .. ICONE.projetos .. ' MODO PROJETOS |'
         elseif modo_ativo == 'modo_extender' then
-            texto_modo = ' 󰩨 MODO EXTENDER |'
+            texto_modo = ' ' .. ICONE.extender .. ' MODO EXTENDER |'
             local ok_tam, tamanhos = pcall(tamanhos_pane_tab, window:active_tab())
             if ok_tam then
                 texto_modo = texto_modo .. ' ' .. tamanhos .. ' |'
             end
         elseif modo_ativo == 'modo_arte' then
-            texto_modo = ' 󰏫 MODO ARTE |'
+            texto_modo = ' ' .. ICONE.arte .. ' MODO ARTE |'
         else
-            texto_modo = ' 󰌌  MODO ' .. string.upper(modo_ativo) .. ' |'
+            texto_modo = ' ' .. ICONE.teclado .. '  MODO ' .. string.upper(modo_ativo) .. ' |'
         end
 
         -- Renderiza com o Modo Ativo em destaque (Amarelo Tokyo Night)
-        window:set_right_status(wezterm.format({
+        window:set_right_status((toast.formatar() or '') .. wezterm.format({
             { Background = { Color = '#1a1b26' } },
             { Foreground = { Color = '#f7768e' } },
             { Text = aviso },
             { Foreground = { Color = '#e0af68' } }, -- Amarelo para chamar atenção
             { Text = texto_modo },
             { Foreground = { Color = '#7aa2f7' } }, -- Volta para o Azul normal
-            { Text = '  ' .. workspace .. ' | 󰅐 ' .. time .. ' |  ' .. date .. ' |' },
+            { Text = ' ' .. ICONE.workspace .. ' ' .. workspace .. ' | ' .. ICONE.relogio .. ' ' .. time .. ' | ' .. ICONE.calendario .. ' ' .. date .. ' |' },
         }))
     else
         -- Renderiza o padrão - workspace - relogio
-        window:set_right_status(wezterm.format({
+        window:set_right_status((toast.formatar() or '') .. wezterm.format({
             { Background = { Color = '#1a1b26' } },
             { Foreground = { Color = '#f7768e' } },
             { Text = aviso },
             { Foreground = { Color = '#7aa2f7' } },
-            { Text = '  ' .. workspace .. ' | 󰅐 ' .. time .. ' |  ' .. date .. ' |' },
+            { Text = ' ' .. ICONE.workspace .. ' ' .. workspace .. ' | ' .. ICONE.relogio .. ' ' .. time .. ' | ' .. ICONE.calendario .. ' ' .. date .. ' |' },
         }))
     end
 
@@ -397,7 +438,8 @@ config.key_tables = {
 -- MUX CONFIGS:
 -- Shells vivem num mux server; a GUI e so um cliente. Se a GUI travar,
 -- mate e abra de novo: abas, panes, workspaces e processos sobrevivem.
-config.unix_domains = { { name = 'main' } }
+-- socket_path explicito (mux_socket, no topo): no Windows e o caminho padrao de sempre.
+config.unix_domains = { { name = 'main', socket_path = mux_socket } }
 config.default_gui_startup_args = { 'connect', 'main' }
 
 -- CONFIG LOCAL DESTE PC
