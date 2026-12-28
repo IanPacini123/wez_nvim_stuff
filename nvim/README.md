@@ -59,7 +59,7 @@ O que a config usa (o apply avisa o que faltar e mostra como instalar):
 | node/npm | LSPs de html, css, ts, angular, emmet, pyright | `scoop install nodejs-lts` | `brew install node` | `sudo apt install nodejs npm` |
 | Java 21+ | LSP de Java (jdtls) | `scoop install temurin21-jdk` (bucket `java`) | `brew install openjdk@21` | `sudo apt install openjdk-21-jdk` |
 | compilador C | Treesitter compilar parsers | `scoop install zig` | `xcode-select --install` | `sudo apt install build-essential` |
-| tree-sitter CLI | Treesitter (branch `main`) instalar parsers | `npm install -g tree-sitter-cli` | `brew install tree-sitter-cli` | `npm install -g tree-sitter-cli` |
+| tree-sitter CLI 0.26.1+ | Treesitter (branch `main`) instalar parsers | `scoop install tree-sitter` | `brew install tree-sitter-cli` | `cargo install --locked tree-sitter-cli` |
 
 Ícones (nvim-tree, devicons) precisam de Nerd Font no terminal. No WezTerm isso já vem embutido.
 
@@ -199,7 +199,11 @@ Sincroniza: `init.lua`, `lazy-lock.json`, `local.lua` e as pastas `lua/`, `after
 
 ## Problemas comuns
 
-**Treesitter não colore nada / `site/parser` vazia.** O nvim-treesitter na branch `main` precisa da tree-sitter CLI e de um compilador C. Instale os dois (tabela de pré-requisitos) e rode `:TSUpdate`.
+**Treesitter não colore nada / `site/parser` vazia.** O nvim-treesitter na branch `main` precisa da tree-sitter CLI e de um compilador C. Com os dois no PATH, os parsers que faltam (markdown, markdown_inline, html, angular) são instalados sozinhos ao abrir o nvim. Enquanto faltar parser e a CLI não estiver no PATH, o nvim avisa ao abrir.
+
+Não instale a CLI pelo npm: o próprio nvim-treesitter desaconselha. No Windows, o npm cria um `tree-sitter.cmd`, que o Neovim não consegue executar (a compilação falha com `ENOENT`). Use `scoop install tree-sitter`, que coloca o `.exe` no PATH.
+
+Para adicionar uma linguagem, inclua o nome na lista `linguagens` do bloco do Treesitter no `init.lua`.
 
 **`:Mason` mostra LSP com erro.** Quase sempre falta node/npm (LSPs web e pyright) ou Java 21+ (jdtls).
 

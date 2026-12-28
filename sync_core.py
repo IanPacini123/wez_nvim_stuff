@@ -16,7 +16,7 @@ import socket
 import sys
 import time
 from pathlib import Path
-from typing import Callable, List, NamedTuple
+from typing import Callable, List, NamedTuple, Optional
 
 SKIP_DIRS = {"__pycache__", ".git", "backups"}
 SKIP_FILES = ["*.pyc", ".DS_Store", "Thumbs.db", "desktop.ini", ".env", ".env.*", "*.pem", "*.key"]
@@ -54,6 +54,7 @@ class Tool(NamedTuple):
     commands: List[str]                # basta um deles estar no PATH
     why: str
     install: dict                      # {"windows": ..., "macos": ..., "linux": ...}
+    windows: Optional[List[str]] = None  # no Windows, confere estes no lugar de commands
 
 
 def detect_os():
@@ -189,7 +190,8 @@ def missing_tools(tools, os_name, which=shutil.which):
     """Avisos para cada ferramenta externa que nao esta no PATH."""
     notes = []
     for tool in tools:
-        if not any(which(c) for c in tool.commands):
+        commands = tool.windows if os_name == "windows" and tool.windows else tool.commands
+        if not any(which(c) for c in commands):
             notes.append("aviso: %s nao esta no PATH; %s.\n  Instale com: %s"
                          % (tool.label, tool.why, tool.install[os_name]))
     return notes

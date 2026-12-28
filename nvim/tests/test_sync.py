@@ -118,6 +118,15 @@ class MissingTools(unittest.TestCase):
         self.assertIn("ripgrep", notes[0])
         self.assertIn("brew install ripgrep", notes[0])
 
+    def test_windows_needs_real_exe_for_tree_sitter(self):
+        # o npm deixa um tree-sitter.cmd, que o Neovim nao consegue executar
+        tools = [t for t in spec.TOOLS if t.label == "tree-sitter CLI"]
+        only_cmd = lambda c: c == "tree-sitter"  # noqa: E731
+        self.assertEqual(sync_core.missing_tools(tools, "macos", which=only_cmd), [])
+        notes = sync_core.missing_tools(tools, "windows", which=only_cmd)
+        self.assertEqual(len(notes), 1)
+        self.assertIn("scoop install tree-sitter", notes[0])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -95,39 +95,39 @@ require("lazy").setup({
       end
   },
 
--- Treesitter (Configuração resiliente para a nova arquitetura do plugin)
+-- Treesitter (branch main: o setup so aceita install_dir; instalacao e realce ficam aqui)
   {
       "nvim-treesitter/nvim-treesitter",
+      branch = "main",
+      lazy = false, -- o plugin nao suporta carregamento tardio
       build = ":TSUpdate",
       config = function()
-          local configuracoes = {
-              ensure_installed = { "markdown", "markdown_inline", "html", "angular" },
-              highlight = { enable = true },
-          }
-          
-          -- 1. Tenta carregar usando o arquivo novo que você descobriu (config)
-          local ok_novo, modulo_novo = pcall(require, "nvim-treesitter.config")
-          if ok_novo and type(modulo_novo.setup) == "function" then
-              modulo_novo.setup(configuracoes)
-              return
+          local linguagens = { "markdown", "markdown_inline", "html", "angular" }
+
+          -- Instala os parsers que faltarem. Precisa da tree-sitter CLI e de um compilador C no PATH.
+          -- No Windows tem que ser o .exe: o tree-sitter.cmd do npm o Neovim nao consegue executar
+          local instalados = require("nvim-treesitter").get_installed()
+          local faltando = vim.tbl_filter(function(l) return not vim.list_contains(instalados, l) end, linguagens)
+          if #faltando > 0 then
+              local cli = vim.fn.has("win32") == 1 and "tree-sitter.exe" or "tree-sitter"
+              if vim.fn.executable(cli) == 1 then
+                  require("nvim-treesitter").install(faltando)
+              else
+                  vim.notify("Treesitter sem parser para " .. table.concat(faltando, ", ")
+                      .. ": instale a tree-sitter CLI (" .. cli .. " no PATH)", vim.log.levels.WARN)
+              end
           end
 
-          -- 2. Tenta no módulo raiz (o novo padrão de alguns plugins)
-          local ok_raiz, modulo_raiz = pcall(require, "nvim-treesitter")
-          if ok_raiz and type(modulo_raiz.setup) == "function" then
-              modulo_raiz.setup(configuracoes)
-              return
-          end
-
-          -- 3. Tenta o nome legado (configs) por garantia
-          local ok_legado, modulo_legado = pcall(require, "nvim-treesitter.configs")
-          if ok_legado and type(modulo_legado.setup) == "function" then
-              modulo_legado.setup(configuracoes)
-              return
-          end
-          
-          -- Se a pasta vier realmente vazia em um download futuro
-          vim.notify("O Treesitter baixou incompleto ou mudou a API de novo!", vim.log.levels.WARN)
+          -- Liga o realce do Treesitter nos tipos de arquivo dessas linguagens
+          -- (o plugin mapeia angular -> htmlangular)
+          vim.api.nvim_create_autocmd("FileType", {
+              callback = function(ev)
+                  local lang = vim.treesitter.language.get_lang(ev.match)
+                  if lang and vim.list_contains(linguagens, lang) then
+                      pcall(vim.treesitter.start, ev.buf, lang) -- sem parser instalado, segue sem realce
+                  end
+              end,
+          })
       end,
   },
 

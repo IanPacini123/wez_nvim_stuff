@@ -49,9 +49,12 @@ TOOLS = [
     sync_core.Tool("compilador C", ["cc", "gcc", "clang", "cl", "zig"], "o Treesitter nao compila os parsers",
                    {"windows": "scoop install zig", "macos": "xcode-select --install",
                     "linux": "sudo apt install build-essential"}),
+    # 0.26.1+, pelo gerenciador de pacotes e nao pelo npm (pede o nvim-treesitter). No Windows
+    # tem que ser o .exe: o tree-sitter.cmd que o npm cria o Neovim nao consegue executar
     sync_core.Tool("tree-sitter CLI", ["tree-sitter"], "o Treesitter (branch main) nao instala parsers sem ela",
-                   {"windows": "npm install -g tree-sitter-cli", "macos": "brew install tree-sitter-cli",
-                    "linux": "npm install -g tree-sitter-cli"}),
+                   {"windows": "scoop install tree-sitter", "macos": "brew install tree-sitter-cli",
+                    "linux": "cargo install --locked tree-sitter-cli"},
+                   windows=["tree-sitter.exe"]),
 ]
 
 
