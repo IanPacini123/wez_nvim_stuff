@@ -24,6 +24,8 @@ No repo:
         scripts/
           wezterm-rescue.ps1      resgata layout quebrado pelo CLI (Windows)
           toast.lua               fila de notificações de pane no rodapé
+          metricas.lua            CPU e RAM no rodapé
+      coletor/                    programa em Rust que mede CPU e RAM
       hosts/
         <nome-do-pc>/local.lua    só daquele PC: projetos, caminhos, atalhos próprios
       apply.py                    repo -> PC
@@ -49,6 +51,8 @@ Pré-requisitos:
 
 - WezTerm instalado.
 - Python 3.8+ (`py` no Windows, `python3` no macOS/Linux). Os scripts usam só a biblioteca padrão.
+- Opcional: Rust (`cargo`), para CPU e RAM no rodapé (veja [CPU e RAM](#cpu-e-ram)).
+- Opcional: [`bottom`](https://github.com/ClementTsang/bottom), para o `Ctrl+Alt+M`. No Windows: `scoop install bottom`.
 - Opcional: `chafa`, para o gif do modo arte:
   - Windows: `scoop install chafa`
   - macOS: `brew install chafa`
@@ -157,6 +161,7 @@ No macOS, `Ctrl` é o Control (não o Command) e `Alt` é o Option.
 | `Alt+Q` | fecha a tab (pede confirmação) |
 | `Ctrl+Shift+W` | desativado, para não fechar sem querer |
 | `Ctrl+Alt+R` | resgata tab com layout quebrado: move os panes extras para tabs próprias |
+| `Ctrl+Alt+M` | abre o `bottom` (processos, disco e rede) numa aba nova; `q` encerra e `Alt+Q` fecha a aba |
 
 ### Workspaces
 
@@ -179,7 +184,19 @@ Atalhos de projeto no PC `pc1`: `g` abre o GIPS e `d` abre o SCRAPING_DATASUS.
 
 ### Rodapé
 
-Mostra o modo ativo, o workspace, a hora e a data. Se a tab estiver com layout quebrado, mostra `⚠ LAYOUT (Ctrl+Alt+R)` em vermelho.
+Mostra o modo ativo, CPU, RAM, o workspace, a hora e a data. Se a tab estiver com layout quebrado, mostra `⚠ LAYOUT (Ctrl+Alt+R)` em vermelho.
+
+### CPU e RAM
+
+    CPU 23% | RAM 13,0/15,7 GB
+
+O número fica amarelo a partir de 80% e vermelho a partir de 90%. Instale o coletor uma vez por PC, na pasta `wezterm/`:
+
+    cargo install --path coletor
+
+O rodapé inicia o coletor, que grava uma leitura a cada 2 s e encerra quando a GUI do WezTerm fecha. A leitura fica em `~/.local/share/wezterm/metricas.json`, fora da pasta da config, porque o WezTerm recarrega a config a cada arquivo alterado nela. Sem o coletor, o rodapé não mostra CPU nem RAM.
+
+Para atualizar o coletor, feche o WezTerm ou encerre o processo `wezterm-metricas` antes do `cargo install`.
 
 ### Notificações de pane
 
@@ -269,3 +286,4 @@ Os shells abertos pelo WezTerm sempre têm `WEZTERM_CONFIG_FILE` apontando para 
 ## Testes
 
     py -m unittest discover -s tests
+    cargo test --manifest-path coletor/Cargo.toml

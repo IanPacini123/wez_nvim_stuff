@@ -15,6 +15,9 @@ package.path = wezterm.config_dir .. '/scripts/?.lua;' .. package.path
 local toast = require 'toast'
 toast.configurar(wezterm.config_dir .. '/toast-fila.json', mux_socket)
 
+-- CPU E RAM NO RODAPE (modulo em <pasta da config>/scripts/metricas.lua)
+local metricas = require 'metricas'
+
 -- Arquivos que acompanham a config (imagens, gifs) ficam em <pasta da config>/assets
 local function asset(nome)
     return wezterm.config_dir .. '/assets/' .. nome
@@ -207,6 +210,9 @@ config.keys = {
     -- Resgatar layout corrompido da tab atual (Ctrl + Alt + R)
     { key = 'r', mods = 'CTRL|ALT', action = wezterm.action_callback(resgatar_panes) },
 
+    -- Processos, disco e rede numa aba (precisa do bottom no PATH)
+    { key = 'm', mods = 'CTRL|ALT', action = wezterm.action.SpawnCommandInNewTab { args = { 'btm', '--basic' } } },
+
     -- Desativar o fechamento brusco do WezTerm
     { key = 'w', mods = 'CTRL|SHIFT', action = wezterm.action.Nop },
 
@@ -293,6 +299,8 @@ wezterm.on('update-status', function(window, pane)
         aviso = ' ' .. ICONE.aviso .. ' LAYOUT (Ctrl+Alt+R) |'
     end
 
+    local uso = metricas.formatar()
+
     -- Captura a Key Table (Modo) ativa no momento
     local modo_ativo = window:active_key_table()
     local texto_modo = ''
@@ -321,6 +329,8 @@ wezterm.on('update-status', function(window, pane)
             { Text = aviso },
             { Foreground = { Color = '#e0af68' } }, -- Amarelo para chamar atenção
             { Text = texto_modo },
+        }) .. uso .. wezterm.format({
+            { Background = { Color = '#1a1b26' } },
             { Foreground = { Color = '#7aa2f7' } }, -- Volta para o Azul normal
             { Text = ' ' .. ICONE.workspace .. ' ' .. workspace .. ' | ' .. ICONE.relogio .. ' ' .. time .. ' | ' .. ICONE.calendario .. ' ' .. date .. ' |' },
         }))
@@ -330,6 +340,8 @@ wezterm.on('update-status', function(window, pane)
             { Background = { Color = '#1a1b26' } },
             { Foreground = { Color = '#f7768e' } },
             { Text = aviso },
+        }) .. uso .. wezterm.format({
+            { Background = { Color = '#1a1b26' } },
             { Foreground = { Color = '#7aa2f7' } },
             { Text = ' ' .. ICONE.workspace .. ' ' .. workspace .. ' | ' .. ICONE.relogio .. ' ' .. time .. ' | ' .. ICONE.calendario .. ' ' .. date .. ' |' },
         }))
