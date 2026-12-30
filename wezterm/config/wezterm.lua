@@ -52,6 +52,13 @@ config.use_fancy_tab_bar = false
 config.hide_tab_bar_if_only_one_tab = false
 config.tab_bar_at_bottom = true
 
+-- No macOS os botoes nativos ficam sempre no topo da janela, longe da tab bar no rodape.
+-- Botoes desenhados pelo WezTerm acompanham a tab bar, como no Windows.
+if wezterm.target_triple:find('darwin') then
+    config.integrated_title_button_style = 'Windows'
+    config.integrated_title_button_alignment = 'Right'
+end
+
 local wallpaper = asset('even-in-arcadia-wallpaper.jpg')
 if existe(wallpaper) then
     config.background = {
