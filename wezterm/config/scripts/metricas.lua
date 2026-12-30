@@ -13,13 +13,10 @@ local CORES = { normal = '#7aa2f7', atencao = '#e0af68', critico = '#f7768e' }
 
 local ext = wezterm.target_triple:find('windows') and '.exe' or ''
 local binario = wezterm.home_dir .. '/.cargo/bin/wezterm-metricas' .. ext
-local arquivo = nil
+-- Fica FORA da pasta da config: o WezTerm recarrega a config a cada arquivo criado ou
+-- alterado nela. A pasta abaixo e a do socket do mux.
+M.ARQUIVO = wezterm.home_dir .. '/.local/share/wezterm/metricas.json'
 local ultima_tentativa = 0
-
--- caminho: arquivo que o coletor grava
-function M.configurar(caminho)
-    arquivo = caminho
-end
 
 local function nivel(porcento)
     if porcento >= 90 then return 'critico' end
@@ -48,7 +45,7 @@ function M.avaliar(texto, agora)
 end
 
 local function ler()
-    local fh = arquivo and io.open(arquivo, 'r')
+    local fh = io.open(M.ARQUIVO, 'r')
     if not fh then return nil end
     local texto = fh:read('*a')
     fh:close()
@@ -56,12 +53,12 @@ local function ler()
 end
 
 local function iniciar_coletor(agora)
-    if not arquivo or agora - ultima_tentativa < ESPERA then return end
+    if agora - ultima_tentativa < ESPERA then return end
     ultima_tentativa = agora
     local fh = io.open(binario, 'rb')
     if not fh then return end -- coletor nao instalado: o rodape fica sem os numeros
     fh:close()
-    wezterm.background_child_process { binario, arquivo }
+    wezterm.background_child_process { binario, M.ARQUIVO }
 end
 
 -- Trecho pronto para o rodape ('' quando nao ha leitura)

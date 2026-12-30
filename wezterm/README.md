@@ -42,7 +42,6 @@ No PC, tudo fica numa pasta só (padrão `~/.config/wezterm/`):
       scripts/
       backups/         criado pelo apply quando sobrescreve algo; não vai para o repo
       toast-fila.json  fila de notificações deste PC; não vai para o repo
-      metricas.json    última leitura do coletor (mais .lock e .tmp); não vai para o repo
 
 O `wezterm.lua` lê imagens e gifs de `<pasta da config>/assets` e, no fim, carrega o `local.lua` da mesma pasta se ele existir. Por isso nenhum caminho deste repo nem de usuário aparece no arquivo global.
 
@@ -195,7 +194,7 @@ O número fica amarelo a partir de 80% e vermelho a partir de 90%. Instale o col
 
     cargo install --path coletor
 
-O rodapé inicia o coletor, que grava uma leitura a cada 2 s e encerra quando a GUI do WezTerm fecha. Sem o coletor, o rodapé não mostra CPU nem RAM.
+O rodapé inicia o coletor, que grava uma leitura a cada 2 s e encerra quando a GUI do WezTerm fecha. A leitura fica em `~/.local/share/wezterm/metricas.json`, fora da pasta da config, porque o WezTerm recarrega a config a cada arquivo alterado nela. Sem o coletor, o rodapé não mostra CPU nem RAM.
 
 Para atualizar o coletor, feche o WezTerm ou encerre o processo `wezterm-metricas` antes do `cargo install`.
 

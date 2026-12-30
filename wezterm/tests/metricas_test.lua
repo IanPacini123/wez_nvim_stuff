@@ -7,6 +7,10 @@ local function testar()
     local metricas = require 'metricas'
     local GB = 1024 * 1024 * 1024
 
+    -- O WezTerm recarrega a config a cada arquivo alterado na pasta dela
+    local esperado = wezterm.home_dir .. '/.local/share/wezterm/metricas.json'
+    assert(metricas.ARQUIVO == esperado, 'arquivo deve ficar fora da pasta da config')
+
     local function json(cpu, usada, em)
         return string.format('{"cpu":%s,"ram_usada":%d,"ram_total":%d,"em":%d}', cpu, usada * GB, 100 * GB, em)
     end

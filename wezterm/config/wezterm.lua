@@ -16,9 +16,7 @@ local toast = require 'toast'
 toast.configurar(wezterm.config_dir .. '/toast-fila.json', mux_socket)
 
 -- CPU E RAM NO RODAPE (modulo em <pasta da config>/scripts/metricas.lua)
--- O metricas.json e estado deste PC, como a fila: nao vai para o repo.
 local metricas = require 'metricas'
-metricas.configurar(wezterm.config_dir .. '/metricas.json')
 
 -- Arquivos que acompanham a config (imagens, gifs) ficam em <pasta da config>/assets
 local function asset(nome)
