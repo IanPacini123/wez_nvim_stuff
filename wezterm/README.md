@@ -51,8 +51,11 @@ Pré-requisitos:
 
 - WezTerm instalado.
 - Python 3.8+ (`py` no Windows, `python3` no macOS/Linux). Os scripts usam só a biblioteca padrão.
-- Opcional: Rust (`cargo`), para CPU e RAM no rodapé (veja [CPU e RAM](#cpu-e-ram)).
-- Opcional: [`bottom`](https://github.com/ClementTsang/bottom), para o `Ctrl+Alt+M`. No Windows: `scoop install bottom`.
+- Opcional: Rust (`cargo`), para CPU e RAM no rodapé (veja [CPU e RAM](#cpu-e-ram)):
+  - macOS: `brew install rustup` e depois `rustup default stable`. O Homebrew não põe o `rustup` no PATH. Adicione ao `~/.zshenv`:
+
+        export PATH="/opt/homebrew/opt/rustup/bin:$HOME/.cargo/bin:$PATH"
+- Opcional: [`bottom`](https://github.com/ClementTsang/bottom), para o `Ctrl+Alt+M`. No Windows: `scoop install bottom`. No macOS: `brew install bottom`.
 - Opcional: `chafa`, para o gif do modo arte:
   - Windows: `scoop install chafa`
   - macOS: `brew install chafa`

@@ -52,6 +52,13 @@ config.use_fancy_tab_bar = false
 config.hide_tab_bar_if_only_one_tab = false
 config.tab_bar_at_bottom = true
 
+-- No macOS os botoes nativos ficam sempre no topo da janela, longe da tab bar no rodape.
+-- Botoes desenhados pelo WezTerm acompanham a tab bar, como no Windows.
+if wezterm.target_triple:find('darwin') then
+    config.integrated_title_button_style = 'Windows'
+    config.integrated_title_button_alignment = 'Right'
+end
+
 local wallpaper = asset('even-in-arcadia-wallpaper.jpg')
 if existe(wallpaper) then
     config.background = {
@@ -168,6 +175,14 @@ local function registrar_layout(window, pane)
     window:perform_action(wezterm.action.ShowDebugOverlay, pane)
 end
 
+-- bottom para o Ctrl+Alt+M. No macOS e no Linux o WezTerm nao herda o PATH do shell
+-- (no macOS fica so /usr/bin:/bin...), entao o btm do Homebrew nao seria achado.
+-- O shell de login carrega o PATH completo.
+local cmd_btm = { 'btm', '--basic' }
+if not is_windows then
+    cmd_btm = { os.getenv('SHELL') or '/bin/sh', '-lc', 'exec btm --basic' }
+end
+
 -- Atalhos de Teclado (Keybindings)
 config.keys = {
     -- Fila de notificacoes de pane
@@ -211,7 +226,7 @@ config.keys = {
     { key = 'r', mods = 'CTRL|ALT', action = wezterm.action_callback(resgatar_panes) },
 
     -- Processos, disco e rede numa aba (precisa do bottom no PATH)
-    { key = 'm', mods = 'CTRL|ALT', action = wezterm.action.SpawnCommandInNewTab { args = { 'btm', '--basic' } } },
+    { key = 'm', mods = 'CTRL|ALT', action = wezterm.action.SpawnCommandInNewTab { args = cmd_btm } },
 
     -- Desativar o fechamento brusco do WezTerm
     { key = 'w', mods = 'CTRL|SHIFT', action = wezterm.action.Nop },
