@@ -175,6 +175,14 @@ local function registrar_layout(window, pane)
     window:perform_action(wezterm.action.ShowDebugOverlay, pane)
 end
 
+-- bottom para o Ctrl+Alt+M. No macOS e no Linux o WezTerm nao herda o PATH do shell
+-- (no macOS fica so /usr/bin:/bin...), entao o btm do Homebrew nao seria achado.
+-- O shell de login carrega o PATH completo.
+local cmd_btm = { 'btm', '--basic' }
+if not is_windows then
+    cmd_btm = { os.getenv('SHELL') or '/bin/sh', '-lc', 'exec btm --basic' }
+end
+
 -- Atalhos de Teclado (Keybindings)
 config.keys = {
     -- Fila de notificacoes de pane
@@ -218,7 +226,7 @@ config.keys = {
     { key = 'r', mods = 'CTRL|ALT', action = wezterm.action_callback(resgatar_panes) },
 
     -- Processos, disco e rede numa aba (precisa do bottom no PATH)
-    { key = 'm', mods = 'CTRL|ALT', action = wezterm.action.SpawnCommandInNewTab { args = { 'btm', '--basic' } } },
+    { key = 'm', mods = 'CTRL|ALT', action = wezterm.action.SpawnCommandInNewTab { args = cmd_btm } },
 
     -- Desativar o fechamento brusco do WezTerm
     { key = 'w', mods = 'CTRL|SHIFT', action = wezterm.action.Nop },
